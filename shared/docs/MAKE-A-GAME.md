@@ -21,7 +21,7 @@ The same file describes a single game and each implementation in a comparison.
 | `id` | Lowercase letters, digits and dashes. The address `/play/<id>/` and saved games depend on it. |
 | `version` | Only for a single game. A comparison has one version, in `group.json`. |
 | `title`, `tagline` | The name, and one short sentence saying what you do |
-| `delivery` | `web`: files that run in the browser. `container`: a game with its own server, opened at `link`. `download`: only to download, at `link`. `none`: shown for comparison, can't be played. |
+| `delivery` | `web`: files that run in the browser. `container`: a game with its own server, opened at `link`. `download`: only to download, at `link` (a Python game in a comparison needs no link; the build makes the zip). `none`: shown for comparison, can't be played. |
 | `link` | For `container` and `download`: `{ "label": "Download for Windows", "url": "https://…" }` |
 | `engine` | `html`, `godot` or `python`. It decides how `game/` is built. |
 | `controls` | Any of `keyboard`, `mouse`, `touch`, `gamepad` |
@@ -32,7 +32,10 @@ The same file describes a single game and each implementation in a comparison.
 | `keys`, `about` | Optional, for the information page: `[["W A S D", "move"]]` and `["A sentence or two."]` |
 | `live` | Optional, see HTML games |
 | `python` | Optional: `{ "main": "main.py", "args": [] }` |
-| `made` | Who made it: `model`, `reasoning`, `tool`, `date`, `prompt` (an id in `group.json`), `variant`, `note`. Needed in a comparison, optional for a single game. |
+| `made` | Optional, for a single game: `model`, `reasoning`, `tool`, `date`, `note`. In a comparison these come from `metadata.json` instead. |
+| `game` | Optional: the subfolder that holds the game. A single game uses `game/`; in a comparison it's the folder itself. |
+| `entry` | Only in a comparison: the metadata entry's `name`, when several share one folder |
+| `note`, `web_note` | Optional: a public remark about how it was made, and one about the browser version |
 | `publish` | `["prompt", "transcript"]` once a person has read `prompt.txt` or `transcript.json` |
 
 ## Don't bother with

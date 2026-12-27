@@ -8,7 +8,8 @@
 // REVIEW.md in the output folder lists what was replaced and every line worth a second look. A person reads that
 // before anything is published: see "publish" in docs/MAKE-A-GAME.md.
 import fs from 'node:fs'; import path from 'node:path';
-import { entryId } from './from-metadata.mjs';
+const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const entryId = (g) => slug(`${g.name} ${g.model.replace(/[(].*?[)]/g, '')} ${(g.started ?? '').slice(0, 16)}`);
 
 const [src, out] = process.argv.slice(2);
 if (!out) { console.error('usage: clean-transcripts.mjs <source folder> <output folder>'); process.exit(1); }

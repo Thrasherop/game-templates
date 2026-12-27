@@ -9,8 +9,8 @@ if (fs.existsSync(folder) && fs.readdirSync(folder).length) { console.error(`${f
 const copy = (from, to) => fs.cpSync(path.join(here, from), to, { recursive: true });
 copy('shared', folder); copy(kind, folder);
 if (kind === 'comparison') {      // one example implementation, made from the single game
-  const ex = path.join(folder, 'implementations', 'example'); fs.mkdirSync(ex, { recursive: true }); copy('single/game', path.join(ex, 'game')); copy('single/cover.png', path.join(ex, 'cover.png'));
-  const { version, ...m } = JSON.parse(fs.readFileSync(path.join(here, 'single/arcade.json'), 'utf8')); Object.assign(m, { id: 'example', title: 'Example', made: { model: 'Name of the model', reasoning: 'medium', tool: 'Name of the tool', date: new Date().toISOString().slice(0, 10), prompt: 'prompt-1' } });
+  const ex = path.join(folder, '1 - First prompt', 'Example (Name of the model, medium)'); fs.mkdirSync(ex, { recursive: true }); copy('single/game', ex); fs.writeFileSync(path.join(folder, '1 - First prompt', 'prompt.txt'), 'The exact text every model got.\n'); copy('single/cover.png', path.join(ex, 'cover.png'));
+  const { version, ...m } = JSON.parse(fs.readFileSync(path.join(here, 'single/arcade.json'), 'utf8')); Object.assign(m, { id: 'example', title: 'Example' });
   fs.writeFileSync(path.join(ex, 'arcade.json'), JSON.stringify(m, null, 2) + '\n');
 }
 for (const e of fs.readdirSync(folder, { recursive: true, withFileTypes: true })) { const f = path.join(e.parentPath ?? e.path, e.name); if (e.isFile() && /\.(json|md|html)$/.test(f)) { const s = fs.readFileSync(f, 'utf8'); const n = s.replaceAll('__ID__', id).replaceAll('__TITLE__', title.replace(/["<\\]/g, '')); if (n !== s) fs.writeFileSync(f, n); } }

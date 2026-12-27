@@ -1,0 +1,27 @@
+{
+  "about": "How each implementation was made. The only place for these facts. \"zip\" is the folder's path with .zip at the end.",
+  "games": [
+    {
+      "name": "Example",
+      "zip": "1 - First prompt/Example (Name of the model, medium).zip",
+      "prompt_group": "prompt 1",
+      "model": "Name of the model",
+      "reasoning_setting": "medium",
+      "made_with": "Name of the tool",
+      "started": "2026-12-27 10:00",
+      "finished": "2026-12-27 10:20",
+      "messages_total": 1,
+      "messages_until_it_started": 1,
+      "thinking": {
+        "working_seconds": null,
+        "thinking_seconds": null,
+        "tool_calls": null
+      },
+      "runs": true,
+      "size": {
+        "code_lines": null,
+        "code_files": null
+      }
+    }
+  ]
+}

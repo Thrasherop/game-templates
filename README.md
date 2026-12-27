@@ -3,7 +3,7 @@
 Two starting points for a game repo. Both use the same `arcade.json`, the same build tool, and make the same kind of release, so the arcade reads them the same way.
 
 - **single:** one game.
-- **comparison:** implementations of similar games by different AI models, one folder each, released together.
+- **comparison:** implementations of similar games by different AI models, one folder each, in one or more prompts, released together.
 
 ```
 node new.mjs single     ../games/my-game  my-game  "My Game"
