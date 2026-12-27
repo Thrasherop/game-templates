@@ -1,0 +1,4 @@
+{
+  "about": "Rules for tools/clean-transcripts.mjs, by the ids it prints. until: leave out everything from that time on. chats: keep only these. The words to replace are in transcripts.local.json, which is never committed.",
+  "entries": {}
+}

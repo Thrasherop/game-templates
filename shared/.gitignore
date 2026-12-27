@@ -1,0 +1,7 @@
+build/
+releases/
+.cache/
+.godot/
+__pycache__/
+node_modules/
+transcripts.local.json

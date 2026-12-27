@@ -1,0 +1,15 @@
+{
+  "id": "__ID__",
+  "version": "0.1.0",
+  "title": "__TITLE__",
+  "tagline": "One short sentence saying what you do.",
+  "delivery": "web",
+  "engine": "html",
+  "controls": ["keyboard", "mouse"],
+  "phone": false,
+  "weight": "light",
+  "cover": "cover.png",
+  "colors": ["#14213d", "#fca311"],
+  "about": ["A sentence or two for the information page."],
+  "keys": [["Arrows", "move"]]
+}

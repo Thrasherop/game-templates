@@ -1,0 +1,47 @@
+# Publishes a release when a version tag is pushed (v1.2.0). The arcade's daily check then proposes the update there.
+name: Release
+on:
+  push:
+    tags: ["v*.*.*"]
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    env:
+      GODOT_VERSION: "4.7.2"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - name: Godot, only if a game here needs it
+        run: |
+          grep -rqsE '"engine": *"godot"' --include=arcade.json . || exit 0
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          curl -fsSL -o /tmp/godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          echo "9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65  /tmp/godot.zip" | sha512sum -c -
+          unzip -q /tmp/godot.zip -d /tmp
+          t="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"; mkdir -p "$t"
+          curl -fsSL -o /tmp/t.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q -j /tmp/t.tpz templates/web_nothreads_release.zip templates/version.txt -d "$t"
+          echo "d3ee2f08cef0cf3cf6678a6355a92a8db48ccdd35cbd2e8bfd5f0e8a0b4032a0  $t/web_nothreads_release.zip" | sha256sum -c -
+          echo "GODOT=/tmp/Godot_v${GODOT_VERSION}-stable_linux.x86_64" >> "$GITHUB_ENV"
+      - run: node tools/build.mjs
+      - id: v
+        name: The tag must match the version in the repo
+        run: |
+          v=$(node -p "require('./build/release.json').version"); test "v$v" = "$GITHUB_REF_NAME"
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}:$v" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push, but never replace a published version
+        run: |
+          if docker manifest inspect "$IMAGE" >/dev/null 2>&1; then echo "$IMAGE already exists"; exit 1; fi
+          docker build -t "$IMAGE" . && docker push "$IMAGE"
+        env:
+          IMAGE: ${{ steps.v.outputs.image }}

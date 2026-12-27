@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>html,body{margin:0;height:100%;background:#0b1026;overflow:hidden}canvas{display:block;outline:none}</style>
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+<script>
+// A starting point: move the dot with the arrow keys. Replace all of this.
+const c = document.getElementById('c'), g = c.getContext('2d'), keys = {}; let x = 0.5, y = 0.5, last = 0;
+const size = () => { c.width = innerWidth; c.height = innerHeight; }; addEventListener('resize', size); size(); c.focus();
+addEventListener('keydown', (e) => { keys[e.code] = true; }); addEventListener('keyup', (e) => { keys[e.code] = false; });
+(function frame(t) {
+  const dt = Math.min((t - last) / 1000, 0.05); last = t;
+  x += ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * dt * 0.5; y += ((keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0)) * dt * 0.5;
+  g.fillStyle = '#0b1026'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#fca311'; g.beginPath(); g.arc(x * c.width, y * c.height, 24, 0, 7); g.fill(); requestAnimationFrame(frame);
+})(0);
+</script>
+</body>
+</html>

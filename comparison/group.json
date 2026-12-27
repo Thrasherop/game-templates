@@ -1,0 +1,8 @@
+{
+  "id": "__ID__",
+  "version": "0.1.0",
+  "title": "__TITLE__",
+  "prompts": [
+    { "id": "prompt-1", "title": "What was asked, in a few words", "made_in": "HTML", "about": "One sentence about the job every model got." }
+  ]
+}
