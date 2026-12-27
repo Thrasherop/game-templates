@@ -16,8 +16,8 @@ if (!out) { console.error('usage: clean-transcripts.mjs <source folder> <output 
 const meta = JSON.parse(fs.readFileSync(path.join(src, 'metadata.json'), 'utf8'));
 const rules = JSON.parse(fs.readFileSync(new URL('../transcripts.json', import.meta.url), 'utf8'));
 const secret = new URL('../transcripts.local.json', import.meta.url);
-if (!fs.existsSync(secret)) { console.error('transcripts.local.json is missing: {"words": [["private word", "(what to write instead)"], ...]}. It lists names that must not appear, so it is never committed.'); process.exit(1); }
-const { words } = JSON.parse(fs.readFileSync(secret, 'utf8'));
+if (!fs.existsSync(secret)) { console.error('transcripts.local.json is missing: {"words": [["private word", "(what to write instead)"], ...]}. It lists names that must not appear, so it is never committed. If the chats call the person something other than \"user\", add \"person\": \"that name\".'); process.exit(1); }
+const { words, person: asker = 'user' } = JSON.parse(fs.readFileSync(secret, 'utf8'));
 fs.mkdirSync(out, { recursive: true });
 
 // Order matters: whole blocks first, then paths, then single words.
@@ -60,7 +60,7 @@ for (const g of meta.games) {
       if (e.kind === 'automatic_summary') { drop('automatic summaries'); continue; }
       const raw = String(e.text ?? ''); if (!raw.trim() || /^\[not shown by the maker\]$/.test(raw.trim())) { drop('empty or hidden thinking'); continue; }
       const text = clean(raw); if (!text) { drop('automatic messages'); continue; }
-      const person = e.role === 'user', who = person ? 'person' : e.kind === 'thinking' ? 'thinking' : 'model';
+      const person = e.role === asker || e.role === 'user', who = person ? 'person' : e.kind === 'thinking' ? 'thinking' : 'model';
       if (text.length > 20000) { drop('text cut after 20,000 letters'); }
       const kept = text.length > 20000 ? text.slice(0, 20000) + '\n[cut here: the rest was very long]' : text;
       for (const line of kept.split('\n')) for (const [why, re] of DOUBT) if (re.test(line)) { doubts.push([why, line.trim().slice(0, 220)]); break; }
