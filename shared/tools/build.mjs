@@ -13,7 +13,7 @@ const problems = [], notes = [], done = [], JUNK = (n) => /^(\.git|\.godot|\.ven
 const group = here(path.join(ROOT, 'group.json')) ? json(path.join(ROOT, 'group.json')) : null;
 // In a comparison, every folder with an arcade.json is one implementation. It sits anywhere inside its prompt's folder.
 const find = (d) => fs.readdirSync(d, { withFileTypes: true }).filter((e) => e.isDirectory() && !JUNK(e.name) && !e.name.startsWith('.')).flatMap((e) => { const p = path.join(d, e.name); return here(path.join(p, 'arcade.json')) ? [p] : find(p); });
-const folders = [...new Set((group?.prompts ?? []).map((p) => p.folder))], games = group ? folders.filter((f) => here(path.join(ROOT, f))).flatMap((f) => find(path.join(ROOT, f))).sort() : [ROOT];
+const folders = [...new Set((group?.prompts ?? []).map((p) => p.folder))], games = group ? [...new Set(folders.filter((f) => here(path.join(ROOT, f))).flatMap((f) => find(path.join(ROOT, f))))].sort() : [ROOT];      // a prompt's folder may be inside another's
 const top = group ?? json(path.join(ROOT, 'arcade.json'));
 if (!/^\d+\.\d+\.\d+$/.test(top.version ?? '')) problems.push(`${group ? 'group.json' : 'arcade.json'}: "version" must look like 1.0.0`);
 const prompts = group?.prompts ?? [], meta = group && readMetadata(ROOT, prompts);
@@ -37,8 +37,8 @@ function checkInfo(m, id, dir) {
 
 const run = (cmd, args, cwd) => { const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', timeout: 900000, maxBuffer: 1 << 28 }); if (r.error) throw new Error(`${cmd}: ${r.error.message}`); if (r.status !== 0) throw new Error(`${path.basename(cmd)} stopped with ${r.status}:\n${(r.stdout + r.stderr).trim().split('\n').slice(-12).join('\n')}`); };
 // How each kind of game becomes files. A build.mjs in the game's folder replaces this: it gets the output folder as its argument.
-// When the game sits right beside arcade.json, that file and the cover aren't part of it.
-const skip = (src, f, m) => JUNK(path.basename(f)) || (path.dirname(f) === src && ['arcade.json', 'build.mjs', m.cover].includes(path.basename(f)));
+// When the game sits right beside arcade.json, that file, the cover, prompt.txt and transcript.json aren't part of it.
+const skip = (src, f, m) => JUNK(path.basename(f)) || (path.dirname(f) === src && ['arcade.json', 'build.mjs', 'prompt.txt', 'transcript.json', m.cover].includes(path.basename(f)));
 const MAKE = {
   html(src, to, id, m) { fs.cpSync(src, to, { recursive: true, filter: (f) => !skip(src, f, m) }); },
   godot(src, to, id, m) {

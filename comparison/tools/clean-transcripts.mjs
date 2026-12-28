@@ -4,6 +4,7 @@
 //
 // Kept:     what the person wrote, what the model answered, and reasoning the maker shows.
 // Dropped:  every command, its output and file contents (only counted), automatic messages, and unrelated parts.
+// By choice: passages listed under "edits" in transcripts.local.json: { "<id>": [["exact text", "what to write instead"], ...] }; "=" first means the whole message.
 // Replaced: file paths, account and computer names, addresses, ids and anything shaped like a key.
 // REVIEW.md in the output folder lists what was replaced and every line worth a second look. A person reads that
 // before anything is published: see "publish" in docs/MAKE-A-GAME.md.
@@ -17,7 +18,7 @@ const meta = JSON.parse(fs.readFileSync(path.join(src, 'metadata.json'), 'utf8')
 const rules = JSON.parse(fs.readFileSync(new URL('../transcripts.json', import.meta.url), 'utf8'));
 const secret = new URL('../transcripts.local.json', import.meta.url);
 if (!fs.existsSync(secret)) { console.error('transcripts.local.json is missing: {"words": [["private word", "(what to write instead)"], ...]}. It lists names that must not appear, so it is never committed. If the chats call the person something other than \"user\", add \"person\": \"that name\".'); process.exit(1); }
-const { words, person: asker = 'user' } = JSON.parse(fs.readFileSync(secret, 'utf8'));
+const { words, person: asker = 'user', edits = {} } = JSON.parse(fs.readFileSync(secret, 'utf8'));
 fs.mkdirSync(out, { recursive: true });
 
 // Order matters: whole blocks first, then paths, then single words.
@@ -25,8 +26,11 @@ const REPLACE = [
   ['automatic notice', /<(task-notification|system-reminder|command-[a-z]+|local-command-[a-z]+)>[\s\S]*?<\/\1>/g, ''],
   ['paste marker', /<\/?pasted_content[^>]*>/g, ''],
   ['task heading', /^\[(Task|Message) from [^\]]*\]\s*/gm, ''],
-  ['Windows path', /(?:\(\.venv\) )?(?:PS )?["'`]?\b[A-Za-z]:[\\/]{1,2}[^\s"'`<>|*?)\]]*(?: (?:Files|Thingz|6\.\d|5\.\d|platformer)[^\s"'`<>|*?)\]]*)*["'`]?>?/g, '(path)'],
+  ['Windows path', /(?:\(\.venv\) )?(?:PS )?["'`]?\b[A-Za-z]:[\\/]{1,2}[^\s"'`<>|*?)\]]*(?: (?:Files|Menu|Thingz|6\.\d|5\.\d|3\.\d+|platformer)[^\s"'`<>|*?)\]]*)*["'`]?>?/g, '(path)'],
   ['part of a path', /[^\s"'`]*(?:AppData|\\Users\\)[^\s"'`]*/g, '(path)'],
+  ['link to a file on the computer', /\[([^\]\n]+)\]\(<?(?:file:\/\/)?\/?\(path\)[^()\n]*\)/g, (m, name) => name],
+  ['error message', /^\{"(?:generationUUID|clientVisibleErrorMessage)"[^\n]*\}$/gm, '[left out: an error message from the editor]'],
+  ['written-out space', /&#x20;/g, ' '],
   ['Unix path', /(?<![\w:/.])\/(?:c\/)?(?:Users|home|mnt|tmp|root|var)\/[^\s"'`<>|*?)\]]+/gi, '(path)'],
   ['web address with a secret', /https?:\/\/[^\s"'<>)]*(?:token|key|sig|auth|session)=[^\s"'<>)]*/gi, '(link)'],
   ['local address', /\b(?:https?:\/\/)?(?:localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+)(?::\d+)?[^\s"'<>)]*/g, '(local address)'],
@@ -49,7 +53,9 @@ for (const g of meta.games) {
   const file = path.join(src, g.transcript.replace(/^.*?Transcripts/, 'Transcripts')); if (!fs.existsSync(file)) { review.push(`## ${id}`, '', `Missing file: ${path.basename(file)}`, ''); continue; }
   const j = JSON.parse(fs.readFileSync(file, 'utf8')), rule = rules.entries[id] ?? {}, replaced = {}, doubts = [], dropped = {}; const parts = []; let work = null;
   const drop = (k, n = 1) => { dropped[k] = (dropped[k] ?? 0) + n; };
-  const clean = (t) => { let s = String(t).replace(/\r/g, '').replace(/\f/g, '\\f'); for (const [k, re, to] of REPLACE) s = s.replace(re, (m) => { replaced[k] ??= new Map(); replaced[k].set(m.slice(0, 90), (replaced[k].get(m.slice(0, 90)) ?? 0) + 1); return to; }); return s.replace(/\n{3,}/g, '\n\n').trim(); };
+  const clean = (t) => { let s = String(t).replace(/\r/g, '').replace(/\f/g, '\\f'); for (const [k, re, to] of REPLACE) s = s.replace(re, (m, ...rest) => { replaced[k] ??= new Map(); replaced[k].set(m.slice(0, 90), (replaced[k].get(m.slice(0, 90)) ?? 0) + 1); return typeof to === 'function' ? to(m, ...rest) : to; }); return s.replace(/\n{3,}/g, '\n\n').trim(); };
+  // What only a person can decide to leave out: exact passages, listed in transcripts.local.json. Each must be found once.
+  const todo = (edits[id] ?? []).map(([from, to]) => ({ from, to, n: 0 })), edit = (t) => { for (const e of todo) if (e.from.startsWith('=') ? t === e.from.slice(1) : t.includes(e.from)) { if (e.from.startsWith('=')) { e.n++; t = e.to; continue; } e.n += t.split(e.from).length - 1; t = t.replace(e.from, () => e.to); } return t; };
   const chats = j.chats ?? [{ entries: j.entries }];
   chats.forEach((c, i) => {
     if (rule.chats && !rule.chats.includes(i)) { drop(`whole chat ${i + 1} (${(c.title ?? c.tool ?? '').slice(0, 40)}): ${rule.why ?? ''}`); return; }
@@ -64,9 +70,10 @@ for (const g of meta.games) {
       if (text.length > 20000) { drop('text cut after 20,000 letters'); }
       const kept = text.length > 20000 ? text.slice(0, 20000) + '\n[cut here: the rest was very long]' : text;
       for (const line of kept.split('\n')) for (const [why, re] of DOUBT) if (re.test(line)) { doubts.push([why, line.trim().slice(0, 220)]); break; }
-      parts.push({ who, text: kept, ...(at ? { at } : {}) }); work = null; total += kept.length;
+      parts.push({ who, text: edit(kept), ...(at ? { at } : {}) }); work = null; total += kept.length;
     }
   });
+  for (const e of todo) if (e.n !== 1) { console.error(`${id}: a passage in transcripts.local.json is there ${e.n} times, not once: "${e.from.slice(0, 60)}"`); process.exit(1); } if (todo.length) drop('passages a person chose to leave out', todo.length);
   fs.writeFileSync(path.join(out, id + '.json'), JSON.stringify({ id, parts })); files++;
   const first = parts.find((p) => p.who === 'person'); if (first) fs.writeFileSync(path.join(out, id + '.txt'), first.text + '\n');      // the prompt by itself
   review.push(`## ${id}`, '', `${parts.filter((p) => p.who === 'person').length} messages from the person, ${parts.filter((p) => p.who === 'model').length} from the model, ${parts.filter((p) => p.who === 'thinking').length} pieces of reasoning. ${Math.round(fs.statSync(path.join(out, id + '.json')).size / 1024)} kB.`, '');

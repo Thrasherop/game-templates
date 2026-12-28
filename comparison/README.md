@@ -35,4 +35,4 @@ Raise `version` in `group.json`, merge, then push the tag `v` + that version. Gi
 
 ## Transcripts
 
-They stay out of the repo and of every release. `node tools/clean-transcripts.mjs <source folder> <output folder>` makes public copies and a `REVIEW.md`. After a person has read one, copy it beside the game as `transcript.json` and add `"publish": ["transcript"]` to its `arcade.json`.
+They stay out of the repo and of every release. `node tools/clean-transcripts.mjs <source folder> <output folder>` makes public copies and a `REVIEW.md`. After a person has read one, copy it beside the game as `transcript.json` and add `"publish": ["transcript"]` to its `arcade.json`. The arcade shows it once the game's id is also under `approved` in its `compare/transcripts.json`.
