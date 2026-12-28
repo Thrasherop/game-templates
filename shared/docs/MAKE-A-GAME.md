@@ -36,6 +36,7 @@ The same file describes a single game and each implementation in a comparison.
 | `game` | Optional: the subfolder that holds the game. A single game uses `game/`; in a comparison it's the folder itself. |
 | `entry` | Only in a comparison: the metadata entry's `name`, when several share one folder |
 | `note`, `web_note` | Optional: a public remark about how it was made, and one about the browser version |
+| `cabinet` | The 3D box the game stands in, made for this game: a file name, or more. See [CABINET.md](CABINET.md) |
 | `publish` | `["prompt", "transcript"]` once a person has read `prompt.txt` or `transcript.json` |
 
 ## Don't bother with

@@ -4,7 +4,7 @@
 //   node tools/build.mjs --release   also keep it as releases/<version>/, which never changes afterwards
 // Needs Node 20+. Godot games also need Godot 4.7.2 with web templates: set GODOT to its path if it isn't on the PATH.
 import fs from 'node:fs'; import path from 'node:path'; import { createHash } from 'node:crypto'; import { spawnSync } from 'node:child_process';
-import { zipDir } from './zip.mjs'; import { readMetadata } from './metadata.mjs';
+import { zipDir } from './zip.mjs'; import { readMetadata } from './metadata.mjs'; import { readCabinet, cabinetInfo } from './cabinet.mjs';
 const ROOT = path.resolve(import.meta.dirname, '..'), OUT = path.join(ROOT, 'build'), CACHE = path.join(ROOT, '.cache');
 const json = (f) => JSON.parse(fs.readFileSync(f, 'utf8')), here = fs.existsSync, sha = (b) => createHash('sha256').update(b).digest('hex');
 const walk = (d, skip = () => false) => !here(d) ? [] : fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => skip(e.name) ? [] : e.isDirectory() ? walk(path.join(d, e.name), skip) : [path.join(d, e.name)]);
@@ -30,6 +30,7 @@ function checkInfo(m, id, dir) {
   if (web && typeof m.phone !== 'boolean') bad('"phone" must be true or false');
   if (m.colors && !(m.colors.length === 2 && m.colors.every((c) => /^#[0-9a-f]{6}$/i.test(c)))) bad('"colors" must be two colours like "#14213d"');
   if (m.cover && !here(path.join(dir, m.cover))) bad(`the cover "${m.cover}" doesn't exist`);
+  if (m.cabinet) { const { problems: wrong, info } = cabinetInfo(m.cabinet); if (!wrong.length) { if (!here(path.join(dir, info.file))) wrong.push(`the box "${info.file}" doesn't exist`); else wrong.push(...readCabinet(fs.readFileSync(path.join(dir, info.file))).problems.map((p) => `${info.file}: ${p} (see docs/CABINET.md)`)); } wrong.forEach(bad); }
   if ((m.delivery === 'container' || (m.delivery === 'download' && m.link)) && !/^https:\/\//.test(m.link?.url ?? '')) bad(`a ${m.delivery} game needs "link": { "label": "…", "url": "https://…" }`);
   if (group && !m.made?.model) bad(`metadata.json has no entry whose "zip" is this folder's path${m.entry ? ` and whose "name" is "${m.entry}"` : ''}, or it names no model`);
   if (group && m.made && !m.made.prompt) bad('its "prompt_group" in metadata.json fits no prompt in group.json');
@@ -37,8 +38,8 @@ function checkInfo(m, id, dir) {
 
 const run = (cmd, args, cwd) => { const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', timeout: 900000, maxBuffer: 1 << 28 }); if (r.error) throw new Error(`${cmd}: ${r.error.message}`); if (r.status !== 0) throw new Error(`${path.basename(cmd)} stopped with ${r.status}:\n${(r.stdout + r.stderr).trim().split('\n').slice(-12).join('\n')}`); };
 // How each kind of game becomes files. A build.mjs in the game's folder replaces this: it gets the output folder as its argument.
-// When the game sits right beside arcade.json, that file, the cover, prompt.txt and transcript.json aren't part of it.
-const skip = (src, f, m) => JUNK(path.basename(f)) || (path.dirname(f) === src && ['arcade.json', 'build.mjs', 'prompt.txt', 'transcript.json', m.cover].includes(path.basename(f)));
+// When the game sits right beside arcade.json, that file, the cover, the box, prompt.txt and transcript.json aren't part of it.
+const skip = (src, f, m) => JUNK(path.basename(f)) || (path.dirname(f) === src && ['arcade.json', 'build.mjs', 'prompt.txt', 'transcript.json', 'cabinet.md', m.cover, m.cabinet?.file ?? m.cabinet].includes(path.basename(f)));
 const MAKE = {
   html(src, to, id, m) { fs.cpSync(src, to, { recursive: true, filter: (f) => !skip(src, f, m) }); },
   godot(src, to, id, m) {
@@ -63,7 +64,7 @@ const MAKE = {
 
 // Things that must never be in something public.
 const PRIVATE = [['a path on someone\'s computer', /[A-Za-z]:[\\/]{1,2}Users[\\/]{1,2}[A-Za-z0-9._-]+|\/(?:home|Users)\/[a-z][a-z0-9._-]+\//], ['an email address', /[\w.+-]{2,}@(?:gmail|outlook|hotmail|yahoo|icloud|proton)[\w-]*\.[a-z]{2,}/i], ['something like a key', /\b(?:sk-|ghp_|gho_|github_pat_|xox[abp]-|AKIA|AIza)[A-Za-z0-9_-]{16,}/]];
-function scan(files, id, base) { for (const f of files) { if (/\.(wasm|png|webp|jpe?g|ogg|mp3|wav|ttf|otf|zip)$/i.test(f)) continue; const s = fs.readFileSync(f, 'latin1'); for (const [what, re] of PRIVATE) { const m = re.exec(s); if (m) problems.push(`${id}: ${path.relative(base, f).replaceAll('\\', '/')} contains ${what}: ${m[0].slice(0, 60)}`); } } }
+function scan(files, id, base) { for (const f of files) { if (/\.(wasm|glb|png|webp|jpe?g|ogg|mp3|wav|ttf|otf|zip)$/i.test(f)) continue; const s = fs.readFileSync(f, 'latin1'); for (const [what, re] of PRIVATE) { const m = re.exec(s); if (m) problems.push(`${id}: ${path.relative(base, f).replaceAll('\\', '/')} contains ${what}: ${m[0].slice(0, 60)}`); } } }
 
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 for (const dir of games) {
@@ -98,7 +99,8 @@ for (const dir of games) {
     const keep = (f) => !more[f] && !skip(src, path.join(src, f), m) && !/(^|\/)(__pycache__|\.git|\.venv|venv|build|dist|\.godot)(\/|$)|\.(pyc|log)$|(^|\/)messages\.txt$/i.test(f);
     fs.writeFileSync(path.join(to, 'download.zip'), zipDir(src, keep, more)); scan(walk(src, JUNK), id, dir);
   }
-  delete m.game; if (m.cover) { const c = path.basename(m.cover); fs.copyFileSync(path.join(dir, m.cover), path.join(to, c)); m.cover = c; }
+  delete m.game; if (m.cabinet) { const i = cabinetInfo(m.cabinet).info; fs.copyFileSync(path.join(dir, i.file), path.join(to, 'cabinet.glb')); m.cabinet = { ...i, file: 'cabinet.glb' }; }
+  if (m.cover) { const c = path.basename(m.cover); fs.copyFileSync(path.join(dir, m.cover), path.join(to, c)); m.cover = c; }
   // The prompt and the conversation go out only when a person has read them and arcade.json says so.
   for (const [what, file] of [['prompt', 'prompt.txt'], ['transcript', 'transcript.json']]) if (here(path.join(dir, file))) { if (m.publish?.includes(what)) fs.copyFileSync(path.join(dir, file), path.join(to, file)); else notes.push(`${id}: ${file} is left out until arcade.json has "publish": ["${what}"]`); }
   fs.writeFileSync(path.join(to, 'arcade.json'), JSON.stringify(m, null, 1) + '\n'); scan(walk(to), id, to); done.push(id);
