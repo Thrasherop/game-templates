@@ -15,7 +15,7 @@ function details(g, written) {
     prompt_changes: Array.isArray(g.prompt_changes) ? g.prompt_changes.map((c) => ({ from: c.prompt_1 ?? c.prompt_2 ?? '', to: c.this_run ?? '' })) : null, prompt_note: words((g.prompt_changes_note ?? '').replace(/^\[\] here means identical/, 'Identical').replace(/ Full text in the zip[^.]*\.txt\./, '')),
     thinking_each: [t.per_message_seconds, t.per_reply_seconds, rounds.map((r) => r.thinking_seconds ?? r.thinking_seconds_estimate ?? null)].find((l) => Array.isArray(l) && l.some((x) => num(x) != null)) ?? null, thinking_source: words(t.source), thinking_note: words(g.thinking),
     working_each: rounds.length > 1 && rounds.some((r) => num(r.reply_seconds ?? r.working_seconds) != null) ? rounds.map((r) => num(r.reply_seconds ?? r.working_seconds)) : null, output_tokens: num(t.output_tokens), reasoning_tokens: num(t.reasoning_tokens),
-    changed_by_hand: Array.isArray(hand) ? hand : null, run_notes: words(g.run_notes), checked: words(written),
+    changed_by_hand: Array.isArray(hand) ? hand : null, run_notes: words(g.run_notes), rounds_note: words(g.rounds_note), versions: Array.isArray(g.versions) ? g.versions.map((v) => ({ name: words(v.name), text: words(v.text) })).filter((v) => v.name && v.text) : null, checked: words(written),
   };
 }
 
@@ -25,11 +25,12 @@ export function readMetadata(root, prompts) {
   const promptOf = (g, dir) => { const mine = prompts.filter((p) => dir.startsWith(p.folder + '/')); return (mine.find((p) => p.match && (g.prompt_group ?? '').startsWith(p.match)) ?? mine.find((p) => !p.match))?.id; };
   const made = (g, dir) => {
     const t = g.thinking && typeof g.thinking === 'object' ? g.thinking : {}, rounds = Array.isArray(g.rounds) ? g.rounds : [], group = g.prompt_group ?? '';
-    const m = { prompt: promptOf(g, dir), variant: variant(group), model: g.model, reasoning: g.reasoning_setting, tool: (g.made_with ?? '').split(/ chat "|[,;(]/)[0].trim() || null, date: (g.started ?? '').slice(0, 10), finished: !!g.finished,      // the tool without the chat's title
+    const m = { prompt: promptOf(g, dir), variant: words(g.variant) ?? variant(group), model: g.model, reasoning: g.reasoning_setting, tool: (g.made_with ?? '').split(/ chat "|[,;(]/)[0].trim() || null, date: (g.started ?? '').slice(0, 10), finished: !!g.finished,      // the tool without the chat's title
       messages: num(g.messages_total), messages_to_start: num(g.messages_until_it_started), work_seconds: num(t.working_seconds) ?? sum(rounds.map((r) => r.reply_seconds)),
       think_seconds: num(t.thinking_seconds) ?? num(t.thinking_seconds_estimate) ?? sum(t.per_reply_seconds ?? []), think_estimated: num(t.thinking_seconds) == null && num(t.thinking_seconds_estimate) != null,
       tool_calls: num(t.tool_calls), lines: num(g.size?.code_lines), files: num(g.size?.code_files), runs: g.runs ?? null };
     for (const k of Object.keys(m)) if (m[k] == null || m[k] === '' || (k === 'think_estimated' && !m[k])) delete m[k];
+    if (g.unknown === 'leave out') m.brief = true;      // what wasn't recorded isn't mentioned, instead of "unknown"
     m.details = details(g, written);
     return m;
   };
