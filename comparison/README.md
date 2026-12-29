@@ -29,6 +29,15 @@ A new prompt is a new folder with a `prompt.txt`, and one entry in `group.json`.
 - In a Godot game, the cover goes in a subfolder with an empty `.gdignore`, so Godot doesn't import it.
 - All fields and rules: `docs/MAKE-A-GAME.md`.
 
+## More that `metadata.json` can say about an entry
+
+| | |
+|---|---|
+| `"unknown": "leave out"` | Facts that weren't recorded aren't mentioned. Without it, the arcade writes "unknown". |
+| `rounds_note` | A line such as "four: the first task, then three rounds of feedback" |
+| `versions` | The versions that led to this one: `[{ "name": "Version 1, December 18, 2026", "text": "What was new" }]` |
+| `variant` | What sets it apart from the others, such as "fourth version, after three rounds of feedback" |
+
 ## Releasing
 
 Raise `version` in `group.json`, merge, then push the tag `v` + that version. GitHub builds and publishes the release, and the arcade opens a pull request to use it. Published versions never change, so going back means listing the older one. Builds never go into git.
