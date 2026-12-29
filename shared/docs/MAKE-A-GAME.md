@@ -55,7 +55,7 @@ roomkit.error('No sound device');              // what went wrong, in plain word
 
 - Start sound on the first key or click, or the browser blocks it.
 - Prefix `localStorage` keys with the game's id. (Only IndexedDB is separated automatically.)
-- Optional: `"live": true` shows the game running on its cabinet. It's opened with `?live=1&attract=1`: play itself, silently. Only for light games. Comet Catch does this.
+- Optional: `"live": true` shows the game running on its cabinet. It's opened with `?live=1&attract=1`: play itself, silently. Only for light games.
 
 ## Godot games
 
